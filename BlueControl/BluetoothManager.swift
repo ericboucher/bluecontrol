@@ -66,20 +66,22 @@ class BluetoothManager: ObservableObject {
             )
         }
         
-        // Deduplicate by name - keep connected version if available, otherwise first one
-        var seenNames: [String: BluetoothDevice] = [:]
+        // Deduplicate by MAC address (device.id) - same MAC = same physical device
+        // Keep the connected version if available
+        var seenMACs: [String: BluetoothDevice] = [:]
+        
         for device in allDevices {
-            if let existing = seenNames[device.name] {
-                // Keep the connected one, or the existing one if neither/both connected
+            if let existing = seenMACs[device.id] {
+                // Same MAC, keep the connected one
                 if device.isConnected && !existing.isConnected {
-                    seenNames[device.name] = device
+                    seenMACs[device.id] = device
                 }
             } else {
-                seenNames[device.name] = device
+                seenMACs[device.id] = device
             }
         }
         
-        pairedDevices = Array(seenNames.values)
+        pairedDevices = Array(seenMACs.values)
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
     
