@@ -50,7 +50,7 @@ class BluetoothManager: ObservableObject {
             return
         }
         
-        pairedDevices = devices.compactMap { device -> BluetoothDevice? in
+        let allDevices = devices.compactMap { device -> BluetoothDevice? in
             guard let address = device.addressString else { return nil }
             
             let name = device.name ?? "Unknown Device"
@@ -64,7 +64,23 @@ class BluetoothManager: ObservableObject {
                 isPaired: true,
                 deviceType: deviceType
             )
-        }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        }
+        
+        // Deduplicate by name - keep connected version if available, otherwise first one
+        var seenNames: [String: BluetoothDevice] = [:]
+        for device in allDevices {
+            if let existing = seenNames[device.name] {
+                // Keep the connected one, or the existing one if neither/both connected
+                if device.isConnected && !existing.isConnected {
+                    seenNames[device.name] = device
+                }
+            } else {
+                seenNames[device.name] = device
+            }
+        }
+        
+        pairedDevices = Array(seenNames.values)
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
     
     /// Determine device type based on device class and name
