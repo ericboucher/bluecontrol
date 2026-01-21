@@ -52,3 +52,4 @@ iOSInjectionProject/
 build/
 DerivedData/
 *.xcodeproj/project.xcworkspace/xcuserdata/
+/dist
